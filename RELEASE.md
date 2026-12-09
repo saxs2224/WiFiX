@@ -102,18 +102,19 @@ umask 077
 TMP="$XDG_RUNTIME_DIR/wifix-key"; mkdir -p "$TMP"
 pass show wifix/keystore-file | base64 -d > "$TMP/wifix-release.jks"
 PW="$(pass show wifix/keystore-password)"
-cat > keystore.properties <<EOF
+cat > "$TMP/keystore.properties" <<EOF
 storeFile=$TMP/wifix-release.jks
 storePassword=$PW
 keyAlias=wifix
 keyPassword=$PW
 EOF
+ln -sf "$TMP/keystore.properties" keystore.properties   # il file vero resta in memoria
 ./gradlew clean assembleRelease
 ```
 
 ### 3. Pulisci subito chiave e password
 ```bash
-shred -u keystore.properties "$TMP/wifix-release.jks"; rmdir "$TMP"; unset PW
+shred -u "$TMP/keystore.properties" "$TMP/wifix-release.jks"; rm keystore.properties; rmdir "$TMP"; unset PW
 ```
 
 ### 4. Controlla la firma dell'APK
