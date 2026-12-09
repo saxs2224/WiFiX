@@ -1,1 +1,1 @@
-First test release.
+First stable release: Wi-Fi analysis with channel graph and global filter, connect to a specific BSSID (including eduroam), connectivity tests, estimated distance and Wi-Fi RTT, diagnostic log.

@@ -3,7 +3,7 @@
 Analizzatore Wi-Fi per Android (pensato per **Pixel 7a con GrapheneOS**), in Material You,
 **senza Google e senza telemetria**.
 
-Versione attuale: **0.9.0-test1** (in fase di test).
+Versione attuale: **1.0.0**.
 
 ## Funzioni
 

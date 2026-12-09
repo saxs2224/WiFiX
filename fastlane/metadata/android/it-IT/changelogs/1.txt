@@ -1,1 +1,1 @@
-Prima versione di test.
+Prima versione stabile: analisi Wi-Fi con grafico dei canali e filtro globale, collegamento a un BSSID preciso (anche eduroam), test di connettività, distanza stimata e Wi-Fi RTT, registro diagnostico.

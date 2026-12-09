@@ -15,7 +15,7 @@ android {
         minSdk = 33          // Android 13+ (Pixel 7a con GrapheneOS è ben oltre)
         targetSdk = 35
         versionCode = 1
-        versionName = "0.9.0-test1"
+        versionName = "1.0.0"
     }
 
     // Firma di rilascio: legge keystore.properties (NON va su git). Se manca, usa la chiave debug.
