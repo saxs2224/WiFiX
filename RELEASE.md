@@ -30,9 +30,10 @@ Se non usi già `pass`:
 ```bash
 pass init "$GPGID"
 ```
-Genera e salva la password della chiave Android (40 caratteri casuali):
+Genera e salva la password della chiave Android (40 caratteri casuali, solo lettere e numeri:
+alcuni simboli, come `\`, verrebbero letti male da `keystore.properties`):
 ```bash
-pass generate wifix/keystore 40
+pass generate --no-symbols wifix/keystore 40
 ```
 
 ### 4. Crea la chiave Android direttamente in memoria (tmpfs), non su disco
