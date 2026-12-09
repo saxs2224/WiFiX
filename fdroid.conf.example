@@ -1,0 +1,3 @@
+# Copia in fdroid.conf (escluso da git).
+# Cartella dove hai clonato il repository Forgejo del tuo repo F-Droid
+FDROID_DIR="$HOME/fdroid"

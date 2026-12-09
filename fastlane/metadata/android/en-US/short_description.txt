@@ -1,0 +1,1 @@
+Wi-Fi analyzer, connect to a specific BSSID and run connectivity tests

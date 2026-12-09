@@ -1,0 +1,27 @@
+WiFix is a tool for people who work with Wi-Fi: it analyzes networks, connects to a specific access point and measures connection quality. No ads, no telemetry, no Google services. (The app interface is in Italian.)
+
+<b>Analysis</b>
+<ul>
+<li>Access point list with SSID, BSSID, signal, channel, band (2.4/5/6 GHz), width, standard (Wi-Fi 4–7) and security</li>
+<li>Channel graph with zoom and tap-for-details</li>
+<li>Global filter by name, BSSID, band, security and minimum signal</li>
+<li>Distance estimated from signal, and measured with Wi-Fi RTT on supporting APs</li>
+<li>Roaming log</li>
+</ul>
+
+<b>Connect to a specific BSSID</b>
+<ul>
+<li>Personal (WPA2/WPA3), Open/OWE and Enterprise (TTLS/PEAP, e.g. eduroam)</li>
+<li>.eap-config profile import, mandatory CA certificate and server domain validation</li>
+<li>Passwords encrypted with the hardware-backed Keystore</li>
+</ul>
+
+<b>Connectivity tests</b>
+<ul>
+<li>ICMP/TCP ping with min, average, max, jitter and loss</li>
+<li>DNS and HTTP timing, multi-stream download and upload</li>
+<li>Configurable speed test server (including self-hosted LibreSpeed)</li>
+<li>Shareable report</li>
+</ul>
+
+The network is used only for tests you start. Location permission is required by Android to read Wi-Fi scan results; the app does not use GPS.
