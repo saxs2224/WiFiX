@@ -1,9 +1,13 @@
 # Firmare e pubblicare WiFix (chiavi solo sul PC, protette con GPG)
 
-Android firma gli APK solo con un certificato X.509 (file `.jks` di `keytool`).
-La chiave Android **e** la sua password vengono salvate insieme in un unico file cifrato con la
-tua chiave GPG (`~/.android-keys/wifix-signing.tar.gpg`). GPG serve anche a **firmare** l'APK
-pubblicato (`.asc`) e i tag git. Le chiavi non escono mai dal PC e non stanno mai in chiaro sul disco.
+Android firma gli APK solo con un certificato X.509 (file `.jks` di `keytool`): è il "timbro".
+Timbro e password stanno in **`pass`**, quindi cifrati con la tua chiave GPG:
+
+- `wifix/keystore-password` → la password
+- `wifix/keystore-file` → il file `.jks` (salvato come testo base64)
+
+GPG serve anche a **firmare** l'APK pubblicato (`.asc`) e i tag git. Le chiavi non escono mai
+dal PC e non stanno mai in chiaro sul disco: si aprono solo in memoria (tmpfs) quando servono.
 
 Nei comandi sostituisci `TUA_EMAIL` con l'email della tua chiave GPG.
 
@@ -13,7 +17,7 @@ Nei comandi sostituisci `TUA_EMAIL` con l'email della tua chiave GPG.
 
 ### 1. Pacchetti (Arch)
 ```bash
-sudo pacman -S --needed gnupg github-cli jdk17-openjdk
+sudo pacman -S --needed gnupg pass github-cli jdk17-openjdk
 ```
 
 ### 2. Controlla la tua chiave GPG
@@ -26,14 +30,18 @@ Se non hai una chiave: `gpg --full-generate-key`.
 export GPGID=ABCD1234EF567890      # il tuo ID
 ```
 
-### 3. Crea chiave Android e password in memoria (tmpfs), mai su disco
-Password: 40 caratteri casuali, solo lettere e numeri (alcuni simboli verrebbero letti male da
-`keystore.properties`).
+### 3. Password del timbro, generata direttamente in `pass`
+Solo lettere e numeri: alcuni simboli verrebbero letti male da `keystore.properties`.
+```bash
+pass ls >/dev/null || pass init "$GPGID"     # solo se pass non è ancora inizializzato
+pass generate --no-symbols wifix/keystore-password 40
+```
+
+### 4. Crea il timbro in memoria (tmpfs), mai su disco
 ```bash
 umask 077
 TMP="$XDG_RUNTIME_DIR/wifix-key"; mkdir -p "$TMP"
-LC_ALL=C tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 40 > "$TMP/password.txt"
-PW="$(cat "$TMP/password.txt")"
+PW="$(pass show wifix/keystore-password)"
 keytool -genkeypair -v \
   -keystore "$TMP/wifix-release.jks" -storetype PKCS12 \
   -storepass "$PW" -keypass "$PW" \
@@ -41,32 +49,30 @@ keytool -genkeypair -v \
   -dname "CN=WiFix, O=saxs2224"
 ```
 
-### 4. Salva chiave + password dentro GPG e cancella i file in chiaro
+### 5. Salva il timbro in `pass` e cancella il file in chiaro
 ```bash
-mkdir -p ~/.android-keys && chmod 700 ~/.android-keys
-tar -C "$TMP" -cf - wifix-release.jks password.txt | \
-  gpg --encrypt --recipient "$GPGID" --output ~/.android-keys/wifix-signing.tar.gpg
-shred -u "$TMP/wifix-release.jks" "$TMP/password.txt"; rmdir "$TMP"; unset PW
+base64 -w0 "$TMP/wifix-release.jks" | pass insert -m wifix/keystore-file
+shred -u "$TMP/wifix-release.jks"; rmdir "$TMP"; unset PW
+pass ls wifix
 ```
 
-### 5. Verifica che si decifri
+### 6. Verifica che si riapra
 ```bash
 TMP="$XDG_RUNTIME_DIR/wifix-key"; mkdir -p -m 700 "$TMP"
-gpg --decrypt ~/.android-keys/wifix-signing.tar.gpg | tar -C "$TMP" -xf -
+pass show wifix/keystore-file | base64 -d > "$TMP/wifix-release.jks"
 keytool -list -v -storetype PKCS12 -keystore "$TMP/wifix-release.jks" \
-  -storepass "$(cat "$TMP/password.txt")" | grep -E "Alias|SHA256"
-shred -u "$TMP/wifix-release.jks" "$TMP/password.txt"; rmdir "$TMP"
+  -storepass "$(pass show wifix/keystore-password)" | grep -E "Alias|SHA256"
+shred -u "$TMP/wifix-release.jks"; rmdir "$TMP"
 ```
 Deve comparire `Alias name: wifix` e un'impronta SHA256: annotala.
 
-### 6. Backup (fondamentale: se perdi la chiave non puoi più aggiornare l'app)
-Su una chiavetta offline:
-- `~/.android-keys/wifix-signing.tar.gpg`
+### 7. Backup (fondamentale: se perdi il timbro non puoi più aggiornare l'app)
+- la cartella `~/.password-store/` (o `pass git push`, se sincronizzi `pass` con git)
 - la tua chiave GPG privata: `gpg --export-secret-keys --armor "$GPGID" > gpg-privata.asc`
 
-Servono **entrambi**: il primo senza la chiave GPG è illeggibile.
+Servono **entrambi**: lo store di `pass` senza la chiave GPG è illeggibile.
 
-### 7. Firma GPG dei tag su GitHub (bollino "Verified")
+### 8. Firma GPG dei tag su GitHub (bollino "Verified")
 ```bash
 git config --global user.signingkey "$GPGID"
 git config --global tag.gpgSign true
@@ -74,7 +80,7 @@ gpg --armor --export "$GPGID"     # incolla in GitHub → Settings → SSH and G
 ```
 L'email della chiave GPG deve essere tra le email del tuo account GitHub.
 
-### 8. Login di `gh` (per caricare la release)
+### 9. Login di `gh` (per caricare la release)
 ```bash
 gh auth login
 ```
@@ -94,8 +100,8 @@ cd ~/WiFix                      # la cartella del repository
 VER=1.0.0                       # = versionName
 umask 077
 TMP="$XDG_RUNTIME_DIR/wifix-key"; mkdir -p "$TMP"
-gpg --decrypt ~/.android-keys/wifix-signing.tar.gpg | tar -C "$TMP" -xf -
-PW="$(cat "$TMP/password.txt")"
+pass show wifix/keystore-file | base64 -d > "$TMP/wifix-release.jks"
+PW="$(pass show wifix/keystore-password)"
 cat > keystore.properties <<EOF
 storeFile=$TMP/wifix-release.jks
 storePassword=$PW
@@ -107,7 +113,7 @@ EOF
 
 ### 3. Pulisci subito chiave e password
 ```bash
-shred -u keystore.properties "$TMP/wifix-release.jks" "$TMP/password.txt"; rmdir "$TMP"; unset PW
+shred -u keystore.properties "$TMP/wifix-release.jks"; rmdir "$TMP"; unset PW
 ```
 
 ### 4. Controlla la firma dell'APK
