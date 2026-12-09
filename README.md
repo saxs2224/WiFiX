@@ -56,6 +56,10 @@ un AP falso.
 - Il registro diagnostico non contiene password e resta sul telefono finché non lo condividi.
 - Il permesso Posizione è imposto da Android per leggere BSSID e scansioni: l'app non usa il GPS.
 
+## Release firmate
+
+Le release si firmano in locale con chiavi protette da GPG: vedi [RELEASE.md](RELEASE.md).
+
 ## Compilare e installare (Linux)
 
 ```bash

@@ -1,13 +1,15 @@
 name: Build APK
 
+# Solo controllo di compilazione. Le release si firmano e pubblicano in locale
+# (chiavi solo sul PC, protette con GPG): vedi RELEASE.md.
 on:
   push:
     branches: ["**"]
-    tags: ["v*"]
+  pull_request:
   workflow_dispatch:
 
 permissions:
-  contents: write   # serve per creare la release quando si pusha un tag
+  contents: read
 
 jobs:
   build:
@@ -28,55 +30,12 @@ jobs:
           packages: "platform-tools platforms;android-35 build-tools;34.0.0"
           log-accepted-android-sdk-licenses: false
 
-      # Solo per i tag: firma con la chiave di rilascio salvata nei segreti del repository.
-      - name: Prepara la chiave di firma
-        if: startsWith(github.ref, 'refs/tags/v')
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: |
-          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
-            echo "::error::Mancano i segreti KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS o KEY_PASSWORD: release annullata per non pubblicare un APK firmato con una chiave temporanea."
-            exit 1
-          fi
-          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
-          cat > keystore.properties <<EOF
-          storeFile=$RUNNER_TEMP/release.jks
-          storePassword=$KEYSTORE_PASSWORD
-          keyAlias=$KEY_ALIAS
-          keyPassword=$KEY_PASSWORD
-          EOF
-
       - name: Build release APK
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon assembleRelease
 
-      - name: Prepara file della release
-        id: rel
-        if: startsWith(github.ref, 'refs/tags/v')
-        run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          CODE=$(grep -oP 'versionCode = \K[0-9]+' app/build.gradle.kts)
-          cp app/build/outputs/apk/release/app-release.apk "WiFix-$VERSION.apk"
-          NOTES="fastlane/metadata/android/it-IT/changelogs/$CODE.txt"
-          [ -f "$NOTES" ] || NOTES=""
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "notes=$NOTES" >> "$GITHUB_OUTPUT"
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --print-certs "WiFix-$VERSION.apk" | head -n 3
-
       - uses: actions/upload-artifact@v4
         with:
-          name: WiFix-apk
+          name: WiFix-apk-di-prova-chiave-debug
           path: app/build/outputs/apk/release/*.apk
-
-      - name: Crea la release su GitHub
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          name: WiFix ${{ steps.rel.outputs.version }}
-          body_path: ${{ steps.rel.outputs.notes }}
-          files: WiFix-${{ steps.rel.outputs.version }}.apk
-          prerelease: ${{ contains(github.ref_name, '-') }}
